@@ -602,19 +602,28 @@ namespace STS2ShowPlayerHandCards.Utils
 
             private bool TryHandleLemonSpireClick(InputEvent @event)
             {
-                if (_player == null || _card == null)
+                if (_card == null)
                     return false;
 
                 if (@event is not InputEventMouseButton
                     {
                         Pressed: true,
                         AltPressed: true,
-                        ButtonIndex: MouseButton.Left or MouseButton.Right,
+                        ButtonIndex: var buttonIndex,
                     })
                     return false;
 
-                var handled = LemonSpireInterop.TrySendHandCardToChat(_player, _card);
-                handled |= LemonSpireInterop.TryRequestHandCardFlash(_player, _card);
+                var handled = false;
+
+                if (buttonIndex is MouseButton.Left or MouseButton.Right && _player != null)
+                {
+                    handled |= LemonSpireInterop.TrySendHandCardToChat(_player, _card);
+                    handled |= LemonSpireInterop.TryRequestHandCardFlash(_player, _card);
+                }
+
+                if (buttonIndex == MouseButton.Left)
+                    handled |= TypingInterop.TrySendCardLink(_card);
+
                 if (!handled) return false;
 
                 Wrapper.GetViewport()?.SetInputAsHandled();
