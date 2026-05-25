@@ -146,7 +146,7 @@ namespace STS2ShowPlayerHandCards.Settings
                             "reset_slot_positions",
                             ModSettingsLocalization.T("resetSlotPositions.label", "Reset dragged positions"),
                             ModSettingsLocalization.T("resetSlotPositions.button", "Reset"),
-                            () => HandCardDisplaySettings.ClearSlotOffsets(),
+                            HandCardDisplaySettings.ClearSlotOffsets,
                             ModSettingsButtonTone.Normal,
                             ModSettingsLocalization.T("resetSlotPositions.description",
                                 "Clears all saved per-slot hand-row offsets."))

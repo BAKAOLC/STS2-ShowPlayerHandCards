@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Multiplayer;
+using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 
 namespace STS2ShowPlayerHandCards.Utils
 {
@@ -115,11 +116,7 @@ namespace STS2ShowPlayerHandCards.Utils
                     return;
                 }
 
-                foreach (var ps in PendingRefresh)
-                {
-                    if (!GodotObject.IsInstanceValid(ps)) continue;
-                    RefreshPlayer(ps);
-                }
+                foreach (var ps in PendingRefresh.Where(GodotObject.IsInstanceValid)) RefreshPlayer(ps);
             }
             catch (Exception ex)
             {
@@ -169,6 +166,15 @@ namespace STS2ShowPlayerHandCards.Utils
         {
             UnsubscribeCurrentCombat();
             ClearDisplayContainersOnly();
+        }
+
+        private static bool CanReceiveMouseInput()
+        {
+            if (_hidden || !CombatManager.Instance.IsInProgress)
+                return false;
+
+            var combatRoom = NRun.Instance?.CombatRoom;
+            return combatRoom != null && ActiveScreenContext.Instance.GetCurrentScreen() == combatRoom;
         }
 
         private static void ClearDisplayContainersOnly()
@@ -261,14 +267,12 @@ namespace STS2ShowPlayerHandCards.Utils
 
                 if (snapshot.ManualPositioningEnabled)
                 {
-                    if (!_isDragging)
-                    {
-                        GlobalPosition = ResolveDisplayPosition();
-                        _lastAnchorPosition = _spacer.GlobalPosition;
-                        _lastAnchorSize = _spacer.Size;
-                        _lastCardCount = _cards.Count;
-                        _lastSnapshotVersion = snapshotVersion;
-                    }
+                    if (_isDragging) return;
+                    GlobalPosition = ResolveDisplayPosition();
+                    _lastAnchorPosition = _spacer.GlobalPosition;
+                    _lastAnchorSize = _spacer.Size;
+                    _lastCardCount = _cards.Count;
+                    _lastSnapshotVersion = snapshotVersion;
 
                     return;
                 }
@@ -301,8 +305,12 @@ namespace STS2ShowPlayerHandCards.Utils
 
             private void HandleDragInput(InputEvent @event)
             {
-                if (!HandCardDisplaySettings.IsManualPositioningEnabled() || _playerState == null)
+                if (!CanReceiveMouseInput() || !HandCardDisplaySettings.IsManualPositioningEnabled() ||
+                    _playerState == null || _cards.Count == 0)
+                {
+                    _isDragging = false;
                     return;
+                }
 
                 switch (@event)
                 {
@@ -477,7 +485,7 @@ namespace STS2ShowPlayerHandCards.Utils
                 {
                     CustomMinimumSize = HandCardDisplaySettings.GetScaledCardSize(),
                     Size = HandCardDisplaySettings.GetScaledCardSize(),
-                    MouseFilter = Control.MouseFilterEnum.Stop,
+                    MouseFilter = Control.MouseFilterEnum.Pass,
                     ClipContents = false,
                 };
                 Wrapper.MouseEntered += OnMouseEntered;
@@ -594,6 +602,9 @@ namespace STS2ShowPlayerHandCards.Utils
 
             private void OnWrapperGuiInput(InputEvent @event)
             {
+                if (!CanReceiveMouseInput())
+                    return;
+
                 if (TryHandleLemonSpireClick(@event))
                     return;
 
@@ -671,7 +682,7 @@ namespace STS2ShowPlayerHandCards.Utils
 
             private void OnMouseEntered()
             {
-                if (_card == null || !GodotObject.IsInstanceValid(Wrapper)) return;
+                if (_card == null || !CanReceiveMouseInput() || !GodotObject.IsInstanceValid(Wrapper)) return;
                 try
                 {
                     var tipSet = NHoverTipSet.CreateAndShow(Wrapper, new CardHoverTip(_card), HoverTipAlignment.Right);

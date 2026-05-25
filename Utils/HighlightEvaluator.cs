@@ -41,10 +41,8 @@ namespace STS2ShowPlayerHandCards.Utils
             var rules = GetSettings().HighlightRules;
             var compiled = new List<CompiledRule>(rules.Count);
 
-            foreach (var rule in rules)
+            foreach (var entry in from rule in rules where rule.Enabled select CompileRule(rule))
             {
-                if (!rule.Enabled) continue;
-                var entry = CompileRule(rule);
                 if (entry.Source == null) continue;
                 compiled.Add(entry);
             }
@@ -94,36 +92,19 @@ namespace STS2ShowPlayerHandCards.Utils
 
         private static bool MatchesRegex(Regex regex, string[] candidates)
         {
-            foreach (var text in candidates)
-                if (regex.IsMatch(text))
-                    return true;
-            return false;
+            return candidates.Any(regex.IsMatch);
         }
 
         private static bool MatchesPlainText(string normalizedPattern, string[] candidates)
         {
-            foreach (var text in candidates)
-                if (text.Contains(normalizedPattern, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            return false;
+            return candidates.Any(text => text.Contains(normalizedPattern, StringComparison.OrdinalIgnoreCase));
         }
 
         private static bool MatchesEffectTerms(string[] normalizedTerms, string[] candidates)
         {
-            foreach (var term in normalizedTerms)
-            {
-                var found = false;
-                foreach (var text in candidates)
-                {
-                    if (!text.Contains(term, StringComparison.OrdinalIgnoreCase)) continue;
-                    found = true;
-                    break;
-                }
-
-                if (!found) return false;
-            }
-
-            return true;
+            return normalizedTerms
+                .Select(term => candidates.Any(text => text.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                .All(found => found);
         }
 
         private static bool MatchesTemplateFilters(HighlightRuleEntry rule, CardModel card)

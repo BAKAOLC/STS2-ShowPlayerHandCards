@@ -164,14 +164,12 @@ namespace STS2ShowPlayerHandCards.Utils
             var overlap = candidateRect.Intersection(avoidRect);
             var penalty = overlap.Size.X * overlap.Size.Y;
 
-            if (!viewportRect.Encloses(candidateRect))
-            {
-                var overflowLeft = Mathf.Max(0f, viewportRect.Position.X - candidateRect.Position.X);
-                var overflowTop = Mathf.Max(0f, viewportRect.Position.Y - candidateRect.Position.Y);
-                var overflowRight = Mathf.Max(0f, candidateRect.End.X - viewportRect.End.X);
-                var overflowBottom = Mathf.Max(0f, candidateRect.End.Y - viewportRect.End.Y);
-                penalty += (overflowLeft + overflowTop + overflowRight + overflowBottom) * 1000f;
-            }
+            if (viewportRect.Encloses(candidateRect)) return penalty;
+            var overflowLeft = Mathf.Max(0f, viewportRect.Position.X - candidateRect.Position.X);
+            var overflowTop = Mathf.Max(0f, viewportRect.Position.Y - candidateRect.Position.Y);
+            var overflowRight = Mathf.Max(0f, candidateRect.End.X - viewportRect.End.X);
+            var overflowBottom = Mathf.Max(0f, candidateRect.End.Y - viewportRect.End.Y);
+            penalty += (overflowLeft + overflowTop + overflowRight + overflowBottom) * 1000f;
 
             return penalty;
         }
