@@ -228,7 +228,7 @@ namespace STS2ShowPlayerHandCards.Utils
             {
                 _playerState = playerState;
                 Name = "HandCardDisplayContainer";
-                MouseFilter = MouseFilterEnum.Pass;
+                MouseFilter = MouseFilterEnum.Ignore;
                 AddThemeConstantOverride("separation", (int)HandCardDisplaySettings.GetCardSpacing());
             }
 
