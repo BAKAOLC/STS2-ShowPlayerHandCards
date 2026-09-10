@@ -42,26 +42,12 @@ namespace STS2ShowPlayerHandCards.Data.Models
         public const int CurrentDataVersion = 4;
         public const double MinContentScale = 0.1d;
         public const double MaxContentScale = 20.0d;
-        public const double MinPositionOffset = -200d;
-        public const double MaxPositionOffset = 200d;
 
         [JsonPropertyName("data_version")] public int DataVersion { get; set; } = CurrentDataVersion;
 
         [JsonPropertyName("toggle_key")] public string ToggleKey { get; set; } = InputHandler.DefaultToggleBinding;
 
         [JsonPropertyName("content_scale")] public double ContentScale { get; set; } = 1.0d;
-
-        [JsonPropertyName("position_offset_x")]
-        public double PositionOffsetX { get; set; }
-
-        [JsonPropertyName("position_offset_y")]
-        public double PositionOffsetY { get; set; }
-
-        [JsonPropertyName("manual_positioning_enabled")]
-        public bool ManualPositioningEnabled { get; set; }
-
-        [JsonPropertyName("reserve_original_width")]
-        public bool ReserveOriginalWidth { get; set; } = true;
 
         [JsonPropertyName("slot_offsets")] public List<SlotPositionEntry> SlotOffsets { get; set; } = [];
 

@@ -48,34 +48,6 @@ namespace STS2ShowPlayerHandCards.Settings
                         settings => settings.ContentScale,
                         (settings, value) => settings.ContentScale = value),
                     () => 1.0d));
-                var offsetXBinding = new RefreshingBinding<double>(ModSettingsBindings.WithDefault(
-                    ModSettingsBindings.Global<ModSettings, double>(
-                        Const.ModId,
-                        ModDataStore.SettingsKey,
-                        settings => settings.PositionOffsetX,
-                        (settings, value) => settings.PositionOffsetX = value),
-                    () => 0d));
-                var offsetYBinding = new RefreshingBinding<double>(ModSettingsBindings.WithDefault(
-                    ModSettingsBindings.Global<ModSettings, double>(
-                        Const.ModId,
-                        ModDataStore.SettingsKey,
-                        settings => settings.PositionOffsetY,
-                        (settings, value) => settings.PositionOffsetY = value),
-                    () => 0d));
-                var manualPositioningBinding = new RefreshingBinding<bool>(ModSettingsBindings.WithDefault(
-                    ModSettingsBindings.Global<ModSettings, bool>(
-                        Const.ModId,
-                        ModDataStore.SettingsKey,
-                        settings => settings.ManualPositioningEnabled,
-                        (settings, value) => settings.ManualPositioningEnabled = value),
-                    () => false));
-                var reserveOriginalWidthBinding = new RefreshingBinding<bool>(ModSettingsBindings.WithDefault(
-                    ModSettingsBindings.Global<ModSettings, bool>(
-                        Const.ModId,
-                        ModDataStore.SettingsKey,
-                        settings => settings.ReserveOriginalWidth,
-                        (settings, value) => settings.ReserveOriginalWidth = value),
-                    () => true));
                 var ruleListBinding = new RefreshingBinding<List<HighlightRuleEntry>>(ModSettingsBindings.WithDefault(
                     ModSettingsBindings.Global<ModSettings, List<HighlightRuleEntry>>(
                         Const.ModId,
@@ -88,7 +60,7 @@ namespace STS2ShowPlayerHandCards.Settings
                     .WithModDisplayName(ModSettingsLocalization.T("mod.displayName", "Show Player Hand Cards"))
                     .WithTitle(ModSettingsLocalization.T("page.title", "Settings"))
                     .WithDescription(ModSettingsLocalization.T("page.description",
-                        "Adjust teammate hand-card preview scale, offset, and rule-based border highlights."))
+                        "Adjust teammate hand-card preview scale and rule-based border highlights. Drag each hand row during combat to save its fixed position."))
                     .AddSection("display", section => section
                         .WithTitle(ModSettingsLocalization.T("section.display", "Display"))
                         .AddKeyBinding(
@@ -110,38 +82,6 @@ namespace STS2ShowPlayerHandCards.Settings
                             value => $"{value:0.00}x",
                             ModSettingsLocalization.T("contentScale.description",
                                 "Scales the mini card previews shown beside each teammate."))
-                        .AddSlider(
-                            "position_offset_x",
-                            ModSettingsLocalization.T("offsetX.label", "Horizontal Offset"),
-                            offsetXBinding,
-                            ModSettings.MinPositionOffset,
-                            ModSettings.MaxPositionOffset,
-                            1d,
-                            value => value.ToString("0"),
-                            ModSettingsLocalization.T("offsetX.description",
-                                "Moves the hand-card row horizontally after automatic anchor adjustment."))
-                        .AddSlider(
-                            "position_offset_y",
-                            ModSettingsLocalization.T("offsetY.label", "Vertical Offset"),
-                            offsetYBinding,
-                            ModSettings.MinPositionOffset,
-                            ModSettings.MaxPositionOffset,
-                            1d,
-                            value => value.ToString("0"),
-                            ModSettingsLocalization.T("offsetY.description",
-                                "Moves the hand-card row vertically after automatic anchor adjustment."))
-                        .AddToggle(
-                            "manual_positioning_enabled",
-                            ModSettingsLocalization.T("manualPositioning.label", "Enable manual positioning"),
-                            manualPositioningBinding,
-                            ModSettingsLocalization.T("manualPositioning.description",
-                                "Lets you drag each teammate hand row directly during combat and saves the offset by slot."))
-                        .AddToggle(
-                            "reserve_original_width",
-                            ModSettingsLocalization.T("reserveWidth.label", "Reserve original width"),
-                            reserveOriginalWidthBinding,
-                            ModSettingsLocalization.T("reserveWidth.description",
-                                "Keeps width reserved inside the original player info row. Turn this off for pure overlay positioning."))
                         .AddButton(
                             "reset_slot_positions",
                             ModSettingsLocalization.T("resetSlotPositions.label", "Reset dragged positions"),
@@ -149,7 +89,7 @@ namespace STS2ShowPlayerHandCards.Settings
                             HandCardDisplaySettings.ClearSlotOffsets,
                             ModSettingsButtonTone.Normal,
                             ModSettingsLocalization.T("resetSlotPositions.description",
-                                "Clears all saved per-slot hand-row offsets."))
+                                "Restores every teammate hand row to its default fixed position."))
                         .AddList(
                             "highlight_rules",
                             ModSettingsLocalization.T("rules.label", "Highlight Rules"),

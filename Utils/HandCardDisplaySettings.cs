@@ -8,9 +8,6 @@ namespace STS2ShowPlayerHandCards.Utils
 {
     internal static class HandCardDisplaySettings
     {
-        private const float AutoGap = 8f;
-        private const float ExtraAvoidanceShift = 12f;
-
         public static float GetMiniCardScale()
         {
             return LayoutSettingsSnapshot.Current.MiniCardScale;
@@ -26,32 +23,7 @@ namespace STS2ShowPlayerHandCards.Utils
             return LayoutSettingsSnapshot.Current.CardSpacing;
         }
 
-        public static Vector2 GetLegacyAutoOffset()
-        {
-            return LayoutSettingsSnapshot.Current.LegacyAutoOffset;
-        }
-
-        public static Vector2 GetUserOffset()
-        {
-            return LayoutSettingsSnapshot.Current.UserOffset;
-        }
-
-        public static bool IsManualPositioningEnabled()
-        {
-            return LayoutSettingsSnapshot.Current.ManualPositioningEnabled;
-        }
-
-        public static bool ShouldReserveOriginalWidth()
-        {
-            return LayoutSettingsSnapshot.Current.ReserveOriginalWidth;
-        }
-
-        public static Vector2 GetSlotOffset(int slotIndex)
-        {
-            return LayoutSettingsSnapshot.Current.GetSlotOffset(slotIndex);
-        }
-
-        public static void SetSlotOffset(int slotIndex, Vector2 offset)
+        public static void SetSlotPosition(int slotIndex, Vector2 position)
         {
             ModDataStore.Modify<ModSettings>(ModDataStore.SettingsKey, settings =>
             {
@@ -61,14 +33,14 @@ namespace STS2ShowPlayerHandCards.Utils
                     settings.SlotOffsets.Add(new()
                     {
                         SlotIndex = slotIndex,
-                        OffsetX = offset.X,
-                        OffsetY = offset.Y,
+                        OffsetX = position.X,
+                        OffsetY = position.Y,
                     });
                     return;
                 }
 
-                entry.OffsetX = offset.X;
-                entry.OffsetY = offset.Y;
+                entry.OffsetX = position.X;
+                entry.OffsetY = position.Y;
             });
             ModDataStore.Save(ModDataStore.SettingsKey);
             LayoutSettingsSnapshot.Invalidate();
@@ -79,54 +51,6 @@ namespace STS2ShowPlayerHandCards.Utils
             ModDataStore.Modify<ModSettings>(ModDataStore.SettingsKey, settings => settings.SlotOffsets.Clear());
             ModDataStore.Save(ModDataStore.SettingsKey);
             LayoutSettingsSnapshot.Invalidate();
-        }
-
-        public static float GetContentWidth(int count)
-        {
-            return LayoutSettingsSnapshot.Current.GetContentWidth(count);
-        }
-
-        public static Vector2 ResolveAutoPosition(Rect2 anchorRect, Vector2 contentSize,
-            Rect2 avoidRect, Rect2 viewportRect)
-        {
-            var preferredYOffset = LayoutSettingsSnapshot.Current.LegacyAutoOffset.Y;
-
-            var c0 = new Vector2(anchorRect.End.X + AutoGap, anchorRect.Position.Y + preferredYOffset);
-            var c1 = new Vector2(anchorRect.Position.X, anchorRect.End.Y + AutoGap);
-            var c2 = new Vector2(anchorRect.Position.X, anchorRect.Position.Y - contentSize.Y - AutoGap);
-            var c3 = new Vector2(anchorRect.Position.X - contentSize.X - AutoGap,
-                anchorRect.Position.Y + preferredYOffset);
-            var c4 = new Vector2(anchorRect.End.X + AutoGap,
-                anchorRect.Position.Y + preferredYOffset + ExtraAvoidanceShift);
-
-            var best = c0;
-            var bestScore = ScoreCandidate(c0, contentSize, avoidRect, viewportRect);
-
-            var score1 = ScoreCandidate(c1, contentSize, avoidRect, viewportRect);
-            if (score1 < bestScore)
-            {
-                best = c1;
-                bestScore = score1;
-            }
-
-            var score2 = ScoreCandidate(c2, contentSize, avoidRect, viewportRect);
-            if (score2 < bestScore)
-            {
-                best = c2;
-                bestScore = score2;
-            }
-
-            var score3 = ScoreCandidate(c3, contentSize, avoidRect, viewportRect);
-            if (score3 < bestScore)
-            {
-                best = c3;
-                bestScore = score3;
-            }
-
-            var score4 = ScoreCandidate(c4, contentSize, avoidRect, viewportRect);
-            if (score4 < bestScore) best = c4;
-
-            return best;
         }
 
         public static bool TryGetHighlightColor(CardModel card, out Color color)
@@ -156,22 +80,6 @@ namespace STS2ShowPlayerHandCards.Utils
             return TryParseHexColor(GetSettings().HighlightColorHex, out var parsed)
                 ? parsed
                 : new(1f, 215f / 255f, 64f / 255f);
-        }
-
-        private static float ScoreCandidate(Vector2 candidate, Vector2 contentSize, Rect2 avoidRect, Rect2 viewportRect)
-        {
-            var candidateRect = new Rect2(candidate, contentSize);
-            var overlap = candidateRect.Intersection(avoidRect);
-            var penalty = overlap.Size.X * overlap.Size.Y;
-
-            if (viewportRect.Encloses(candidateRect)) return penalty;
-            var overflowLeft = Mathf.Max(0f, viewportRect.Position.X - candidateRect.Position.X);
-            var overflowTop = Mathf.Max(0f, viewportRect.Position.Y - candidateRect.Position.Y);
-            var overflowRight = Mathf.Max(0f, candidateRect.End.X - viewportRect.End.X);
-            var overflowBottom = Mathf.Max(0f, candidateRect.End.Y - viewportRect.End.Y);
-            penalty += (overflowLeft + overflowTop + overflowRight + overflowBottom) * 1000f;
-
-            return penalty;
         }
 
         private static RuleValidationResult ValidateRegex(string pattern)

@@ -214,15 +214,9 @@ namespace STS2ShowPlayerHandCards.Utils
             private readonly List<MiniCard> _cards = [];
             private readonly NMultiplayerPlayerState? _playerState;
             private Vector2 _dragStartMouse;
-            private Vector2 _dragStartOffset;
+            private Vector2 _dragStartPosition;
             private bool _isDragging;
             private bool _isHidden;
-            private Vector2 _lastAnchorPosition = new(float.NaN, float.NaN);
-            private Vector2 _lastAnchorSize;
-            private int _lastCardCount = -1;
-            private bool _lastManualPositioningEnabled;
-            private int _lastSnapshotVersion = -1;
-            private Control? _spacer;
 
             public CardDisplayContainer(NMultiplayerPlayerState playerState)
             {
@@ -240,60 +234,17 @@ namespace STS2ShowPlayerHandCards.Utils
 
             public void Initialize()
             {
-                _spacer = new()
-                {
-                    Name = "HandCardSpacer",
-                    CustomMinimumSize = Vector2.Zero,
-                    MouseFilter = MouseFilterEnum.Ignore,
-                };
-
                 if (_playerState == null) return;
 
-                var topContainer = _playerState.GetNode<HBoxContainer>("TopInfoContainer");
-                topContainer.AddChild(_spacer);
                 _playerState.AddChild(this);
                 SetHidden(_hidden);
-                RefreshLayout();
+                GlobalPosition = ResolveDisplayPosition();
             }
 
             public override void _Process(double delta)
             {
-                if (IsReleased || _playerState == null || _spacer == null || !_spacer.IsInsideTree()) return;
+                if (IsReleased || _playerState == null || !IsInsideTree()) return;
 
-                var snapshot = LayoutSettingsSnapshot.Current;
-                var snapshotVersion = snapshot.Version;
-                var manualPositioningToggled = snapshot.ManualPositioningEnabled != _lastManualPositioningEnabled;
-                _lastManualPositioningEnabled = snapshot.ManualPositioningEnabled;
-
-                if (snapshot.ManualPositioningEnabled)
-                {
-                    if (_isDragging) return;
-                    GlobalPosition = ResolveDisplayPosition();
-                    _lastAnchorPosition = _spacer.GlobalPosition;
-                    _lastAnchorSize = _spacer.Size;
-                    _lastCardCount = _cards.Count;
-                    _lastSnapshotVersion = snapshotVersion;
-
-                    return;
-                }
-
-                var anchorPosition = _spacer.GlobalPosition;
-                var anchorSize = _spacer.Size;
-
-                if (manualPositioningToggled)
-                    GlobalPosition = ResolveDisplayPosition();
-
-                if (!_isDragging
-                    && anchorPosition == _lastAnchorPosition
-                    && anchorSize == _lastAnchorSize
-                    && _cards.Count == _lastCardCount
-                    && snapshotVersion == _lastSnapshotVersion)
-                    return;
-
-                _lastAnchorPosition = anchorPosition;
-                _lastAnchorSize = anchorSize;
-                _lastCardCount = _cards.Count;
-                _lastSnapshotVersion = snapshotVersion;
                 GlobalPosition = ResolveDisplayPosition();
             }
 
@@ -305,8 +256,7 @@ namespace STS2ShowPlayerHandCards.Utils
 
             private void HandleDragInput(InputEvent @event)
             {
-                if (!CanReceiveMouseInput() || !HandCardDisplaySettings.IsManualPositioningEnabled() ||
-                    _playerState == null || _cards.Count == 0)
+                if (!CanReceiveMouseInput() || _playerState == null || _cards.Count == 0)
                 {
                     _isDragging = false;
                     return;
@@ -319,9 +269,7 @@ namespace STS2ShowPlayerHandCards.Utils
                         {
                             _isDragging = true;
                             _dragStartMouse = mouseButton.GlobalPosition;
-                            _dragStartOffset = HandCardDisplaySettings.GetSlotOffset(GetSlotIndex());
-                            if (_dragStartOffset == Vector2.Zero)
-                                _dragStartOffset = GlobalPosition;
+                            _dragStartPosition = ResolveDisplayPosition();
                             GetViewport().SetInputAsHandled();
                         }
                         else if (_isDragging)
@@ -333,7 +281,7 @@ namespace STS2ShowPlayerHandCards.Utils
                         break;
                     case InputEventMouseMotion mouseMotion when _isDragging:
                         var deltaPosition = mouseMotion.GlobalPosition - _dragStartMouse;
-                        HandCardDisplaySettings.SetSlotOffset(GetSlotIndex(), _dragStartOffset + deltaPosition);
+                        HandCardDisplaySettings.SetSlotPosition(GetSlotIndex(), _dragStartPosition + deltaPosition);
                         GlobalPosition = ResolveDisplayPosition();
                         GetViewport().SetInputAsHandled();
                         break;
@@ -346,65 +294,12 @@ namespace STS2ShowPlayerHandCards.Utils
                 AddThemeConstantOverride("separation", (int)snapshot.CardSpacing);
                 var width = snapshot.GetContentWidth(_cards.Count);
                 CustomMinimumSize = new(width, snapshot.ScaledCardSize.Y);
-                _spacer?.CustomMinimumSize = !_isHidden && snapshot.ReserveOriginalWidth
-                    ? new(width, 0f)
-                    : Vector2.Zero;
                 Visible = !_isHidden && _cards.Count > 0;
             }
 
             private Vector2 ResolveDisplayPosition()
             {
-                if (_playerState == null || _spacer == null)
-                    return GlobalPosition;
-
-                var snapshot = LayoutSettingsSnapshot.Current;
-
-                if (snapshot.ManualPositioningEnabled)
-                {
-                    var slotOffset = snapshot.GetSlotOffset(GetSlotIndex());
-                    if (slotOffset == Vector2.Zero)
-                        slotOffset = ResolveAutoBasePosition() + snapshot.UserOffset;
-                    return ClampToViewport(slotOffset, snapshot);
-                }
-
-                var basePosition = ResolveAutoBasePosition();
-                return basePosition + snapshot.UserOffset + snapshot.GetSlotOffset(GetSlotIndex());
-            }
-
-            private Vector2 ResolveAutoBasePosition()
-            {
-                if (_playerState == null || _spacer == null)
-                    return GlobalPosition;
-
-                var snapshot = LayoutSettingsSnapshot.Current;
-                var contentSize = new Vector2(snapshot.GetContentWidth(_cards.Count), snapshot.ScaledCardSize.Y);
-                var anchorRect = new Rect2(_spacer.GlobalPosition, _spacer.Size);
-                if (anchorRect.Size == Vector2.Zero)
-                {
-                    var topContainer = _playerState.GetNode<Control>("TopInfoContainer");
-                    anchorRect = new(topContainer.GlobalPosition, topContainer.Size);
-                }
-
-                var viewportRect = GetViewport().GetVisibleRect();
-                return HandCardDisplaySettings.ResolveAutoPosition(anchorRect, contentSize, anchorRect, viewportRect);
-            }
-
-            private Vector2 ClampToViewport(Vector2 desiredPosition, LayoutSettingsSnapshot snapshot)
-            {
-                var viewport = GetViewport().GetVisibleRect();
-                var contentWidth = snapshot.GetContentWidth(_cards.Count);
-                var contentHeight = snapshot.ScaledCardSize.Y;
-
-                var minY = viewport.Position.Y;
-                var topBar = NRun.Instance?.GlobalUi?.TopBar;
-                if (topBar != null && IsInstanceValid(topBar) && topBar.Visible)
-                    minY = Mathf.Max(minY, topBar.GlobalPosition.Y + 80f);
-
-                return new(
-                    Mathf.Clamp(desiredPosition.X, viewport.Position.X,
-                        Mathf.Max(viewport.Position.X, viewport.End.X - contentWidth)),
-                    Mathf.Clamp(desiredPosition.Y, minY,
-                        Mathf.Max(minY, viewport.End.Y - contentHeight)));
+                return LayoutSettingsSnapshot.Current.GetSlotPosition(GetSlotIndex());
             }
 
             private int GetSlotIndex()
@@ -453,17 +348,12 @@ namespace STS2ShowPlayerHandCards.Utils
                     IsReleased = true;
                     foreach (var mc in _cards) mc.Dispose();
                     _cards.Clear();
-                    _spacer = null;
                     return;
                 }
 
                 IsReleased = true;
                 foreach (var mc in _cards) mc.Dispose();
                 _cards.Clear();
-
-                if (IsInstanceValid(_spacer))
-                    _spacer.QueueFree();
-                _spacer = null;
 
                 if (IsInstanceValid(this))
                     QueueFree();
